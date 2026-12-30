@@ -1,0 +1,38 @@
+---
+name: CI
+
+"on":
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # TODO(jelmer): Run cargo clippy and cargo test for the workspace, once it no
+  # longer depends on branches on the staging server, which isn't reachable from
+  # here.
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo fmt --all --check
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo install --locked cargo-audit
+      - run: cargo audit
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - run: pip install "debmutate[debcargo]>=0.85" mypy ruff
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy deploy/quadlet/freshdebs-package.py

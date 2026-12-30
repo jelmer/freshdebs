@@ -1,0 +1,2 @@
+freshdebs.gpg etc/apt/keyrings
+freshdebs.sources etc/apt/sources.list.d

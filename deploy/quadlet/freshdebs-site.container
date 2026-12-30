@@ -1,0 +1,12 @@
+[Unit]
+Description=freshdebs web site
+After=freshdebs-archive.service
+
+[Container]
+Pod=freshdebs.pod
+Image=localhost/freshdebs/site:latest
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300

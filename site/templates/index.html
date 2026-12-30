@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>freshdebs</h1>
+<p>Debian packages of popular upstream projects that are not in Debian yet, or
+that have a newer release than Debian does.</p>
+<p>The packages are generated automatically, by rule-based tools like
+<a href="https://salsa.debian.org/jelmer/debian-codemods">debianize and lintian-brush</a>
+rather than by AI, and nobody reviews them before they are published.</p>
+
+<h2>Using the repository</h2>
+<p>The packages are built for Debian unstable, on amd64. To add the repository and
+its signing key to apt:</p>
+<pre><code>curl -fsSL https://www.freshdebs.org/install.sh | sudo sh</code></pre>
+<p><a href="/install.sh">The script</a> installs <a href="/archive.deb">archive.deb</a>,
+which you can also do yourself. Or add the same files by hand, as root:</p>
+<pre><code>curl -fsSo /etc/apt/keyrings/freshdebs.gpg https://www.freshdebs.org/archive-keyring.gpg
+cat &gt; /etc/apt/sources.list.d/freshdebs.sources &lt;&lt;EOF
+Types: deb deb-src
+URIs: https://www.freshdebs.org/
+Suites: freshdebs
+Components: main
+Signed-By: /etc/apt/keyrings/freshdebs.gpg
+EOF
+apt update</code></pre>
+<p>Signing key: <a href="/archive-keyring.gpg">archive-keyring.gpg</a>, with
+fingerprint <code>EA0E 2028 2A16 01C1 C9C4 645A 1155 6B52 7D44 267C</code>.</p>
+<p>Packages from Debian take precedence over the ones here. To install the
+version from freshdebs anyway, use <code>apt install -t freshdebs</code>.</p>
+
+<h2>Packages</h2>
+{% if !registries.is_empty() %}
+<p>By <a href="/registries/">origin</a>: {% for (registry, counts) in registries %}<a href="/registries/{{ registry.slug() }}">{{ registry }}</a> ({{ counts.total() }}){% if !loop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+<p>To see whether something else is planned or has failed:</p>
+{% let query = "" %}
+{% include "lookup.html" %}
+<p>See also which ones <a href="/security/">fix or have known vulnerabilities</a>.</p>
+{{ table|safe }}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{% if !query.is_empty() %}{{ query }} - {% endif %}Status of projects - freshdebs{% endblock %}
+{% block body %}
+<p><a href="/">freshdebs</a></p>
+<h1>Status of projects</h1>
+<p>Look up whether an upstream project has been packaged, is planned or has
+failed.</p>
+{% include "lookup.html" %}
+{% if let Some(matches) = matches %}
+{% if matches.is_empty() %}
+{% if !query.is_empty() %}
+<p>We have no plans for a project that matches {{ query }}. We only consider the most
+popular projects from each of the <a href="/registries/">registries</a>, and can't
+package all of those.</p>
+{% endif %}
+{% else %}
+{% if matches.len() > MAX_RESULTS %}
+<p>These are {{ MAX_RESULTS }} of the {{ matches.len() }} matches.</p>
+{% endif %}
+<div class="table">
+<table class="status">
+<tr><th>Project</th><th>Status</th><th>Our packages</th></tr>
+{% for found in matches.iter().take(MAX_RESULTS) %}
+<tr>
+<td><a href="{{ found.project.url }}">{{ found.project.name }}</a>{% if !found.project.registry.is_other() %} from <a href="/registries/{{ found.project.registry.slug() }}">{{ found.project.registry }}</a>{% endif %}</td>
+<td>{% match found.state %}
+{% when State::Building %}<strong>Being built now</strong>
+{% when State::Planned(position) %}<strong>Planned</strong>{% if let Some(version) = found.version %} for version {{ version }}{% endif %}, number {{ position }} in the queue
+{% when State::Packaged %}<strong>Packaged</strong>{% if found.packages.is_empty() %}, but not in the repository yet{% endif %}
+{% when State::NothingToDo %}<strong>Nothing to do</strong>, there was no new release to package
+{% when State::Failed %}<strong>Failed</strong>{% if let Some(version) = found.version %} for version {{ version }}{% endif %}
+{% when State::Tried %}<strong>Tried</strong> more than a month ago
+{% when State::NotPlanned %}<strong>Not planned</strong>, there is nothing to do now. Debian may already have the latest version
+{% endmatch %}
+{% if let Some(LastAttempt { day, result: Err(reason) }) = found.last %}<br>Last attempt on {{ day }}: {{ reason }}
+<br><a href="/cupboard/c/{{ found.codebase }}/">Build logs</a>{% endif %}</td>
+<td>{% for package in found.packages %}<a href="/packages/{{ package.name }}">{{ package.name }}</a> {{ package.version }}{% if !loop.last %}<br>{% endif %}{% else %}<span class="muted">none</span>{% endfor %}</td>
+</tr>
+{% endfor %}
+</table>
+</div>
+{% endif %}
+{% else %}
+<p class="muted">The status of projects could not be looked up. Try again later.</p>
+{% endif %}
+{% endblock %}

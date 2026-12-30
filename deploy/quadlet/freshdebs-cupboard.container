@@ -1,0 +1,18 @@
+[Unit]
+Description=freshdebs janitor cupboard
+Requires=freshdebs-postgres.service freshdebs-redis.service
+After=freshdebs-postgres.service freshdebs-redis.service
+
+[Container]
+Pod=freshdebs.pod
+Image=localhost/freshdebs/janitor-cupboard:latest
+Exec=--config=/etc/janitor/janitor.conf --external-url=https://www.freshdebs.org/ --site-title=freshdebs --git-url=https://git.freshdebs.org/ --internal-git-url=http://192.168.2.5:9924/ --publisher-url=
+Secret=freshdebs-postgres-password,type=env,target=PGPASSWORD
+Volume=/srv/freshdebs/src/deploy/janitor.conf:/etc/janitor/janitor.conf:ro
+Volume=/srv/freshdebs/logs:/srv/freshdebs/logs:ro
+Volume=/srv/freshdebs/artifacts:/srv/freshdebs/artifacts:ro
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Registries - freshdebs{% endblock %}
+{% block body %}
+<p><a href="/">freshdebs</a></p>
+<h1>Registries</h1>
+<p>Packages are made from popular projects on these registries. Projects
+that are not in Debian are newly packaged; the others are updated to a newer
+upstream release. Other packages in Debian are updated as well.</p>
+<div class="table">
+<table>
+<thead><tr><th>Registry</th><th>Newly packaged</th><th>Updated from Debian</th><th>Website</th></tr></thead>
+<tbody>
+{% for (registry, counts) in registries %}
+<tr>
+<td><a href="/registries/{{ registry.slug() }}">{{ registry }}</a></td>
+<td>{{ counts.new }}</td>
+<td>{{ counts.updated }}</td>
+<td>{% if !registry.is_other() %}<a href="{{ registry.url() }}">{{ registry.url() }}</a>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}

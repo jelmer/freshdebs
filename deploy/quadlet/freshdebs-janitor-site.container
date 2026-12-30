@@ -1,0 +1,20 @@
+[Unit]
+Description=freshdebs janitor web site
+Requires=freshdebs-postgres.service freshdebs-redis.service
+After=freshdebs-postgres.service freshdebs-redis.service
+
+[Container]
+Pod=freshdebs.pod
+Image=ghcr.io/jelmer/janitor/site:latest
+Exec=--config=/etc/janitor/janitor.conf --external-url=https://www.freshdebs.org/ --site-title=freshdebs
+Secret=freshdebs-postgres-password,type=env,target=PGPASSWORD
+Secret=freshdebs-oauth2-client-id,type=env,target=OAUTH2_CLIENT_ID
+Secret=freshdebs-oauth2-client-secret,type=env,target=OAUTH2_CLIENT_SECRET
+Volume=/srv/freshdebs/src/deploy/janitor.conf:/etc/janitor/janitor.conf:ro
+Volume=/srv/freshdebs/logs:/srv/freshdebs/logs:ro
+Volume=/srv/freshdebs/artifacts:/srv/freshdebs/artifacts:ro
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300

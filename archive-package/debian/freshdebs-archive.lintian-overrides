@@ -1,0 +1,2 @@
+# That is what this package is for.
+freshdebs-archive: package-installs-apt-sources [etc/apt/sources.list.d/freshdebs.sources]

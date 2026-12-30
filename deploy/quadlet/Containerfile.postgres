@@ -1,0 +1,9 @@
+FROM docker.io/library/postgres:17
+
+RUN apt-get update --yes \
+ && apt-get install --yes --no-install-recommends postgresql-17-debversion \
+ && apt-get clean
+
+ARG JANITOR_REF=main
+ADD --chmod=644 https://raw.githubusercontent.com/jelmer/janitor/${JANITOR_REF}/schema/state.sql /docker-entrypoint-initdb.d/10-state.sql
+ADD --chmod=644 https://raw.githubusercontent.com/jelmer/janitor/${JANITOR_REF}/schema/debian/debian.sql /docker-entrypoint-initdb.d/20-debian.sql

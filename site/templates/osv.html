@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Vulnerability feed - freshdebs{% endblock %}
+{% block body %}
+<p><a href="/">freshdebs</a> / <a href="/security/">security</a></p>
+<h1>Vulnerability feed</h1>
+<p>The known vulnerabilities in the upstream projects that freshdebs has packages
+of, in the <a href="https://ossf.github.io/osv-schema/">OSV format</a>.
+{% if let Some(count) = count %}It has {{ count }} record{{ count|pluralize }} at the moment.{% endif %}</p>
+
+<h2>Files</h2>
+<dl>
+<dt><a href="/osv/index.json">/osv/index.json</a></dt>
+<dd>The source packages, with the number of records and the time that any of those
+was last modified</dd>
+<dt><code>/osv/&lt;source package&gt;.json</code></dt>
+<dd>A list of all records about that package, which is empty if there are none</dd>
+</dl>
+<p>For example, to list what is known about urllib3:</p>
+<pre><code>curl https://www.freshdebs.org/osv/python-urllib3.json | jq '.[] | {upstream, summary}'</code></pre>
+
+<h2>Records</h2>
+<p>There is a record for each one in <a href="https://osv.dev/">OSV</a> about a
+project that we package, whether or not our current version is affected. The
+<code>upstream</code> field has the identifiers of the original, such as the CVE
+or the GitHub advisory.</p>
+<p>Packages are identified by the name of the source package, in the ecosystem
+<code>Debian:freshdebs</code>. The ranges have the upstream versions in the form
+that Debian uses, so compare them the way that <code>dpkg --compare-versions</code>
+does. Don't use them for packages from Debian itself, which often has fixes for
+older versions.</p>
+
+<h2>Limitations</h2>
+<ul>
+<li>There is no file for packages of projects from CPAN or for Octave, since OSV doesn't cover
+those.</li>
+<li>Records that only have Git commits, rather than versions, are left out.</li>
+<li>When we start to package a project that already has a record, the time of
+modification of that record stays the same.</li>
+</ul>
+{% endblock %}

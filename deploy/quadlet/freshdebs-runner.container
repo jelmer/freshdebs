@@ -1,0 +1,18 @@
+[Unit]
+Description=freshdebs janitor runner
+Requires=freshdebs-postgres.service freshdebs-redis.service
+After=freshdebs-postgres.service freshdebs-redis.service
+
+[Container]
+Pod=freshdebs.pod
+Image=localhost/freshdebs/janitor-runner:latest
+Exec=--config=/etc/janitor/janitor.conf --public-vcs-location=git=http://192.168.2.5:9924/ --public-apt-archive-location=https://www.freshdebs.org/
+Secret=freshdebs-postgres-password,type=env,target=PGPASSWORD
+Volume=/srv/freshdebs/src/deploy/janitor.conf:/etc/janitor/janitor.conf:ro
+Volume=/srv/freshdebs/logs:/srv/freshdebs/logs
+Volume=/srv/freshdebs/artifacts:/srv/freshdebs/artifacts
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300

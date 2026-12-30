@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% import "issues.html" as issues %}
+{% block title %}Security - freshdebs{% endblock %}
+{% block body %}
+<p><a href="/">freshdebs</a></p>
+<h1>Security</h1>
+<p>Known vulnerabilities in the packages here, and those that are fixed here but not
+in Debian unstable. This is according to <a href="https://osv.dev/">OSV</a> and
+<a href="https://security-tracker.debian.org/">Debian's security tracker</a>. There is
+also a <a href="/osv/">feed in the OSV format</a>, for use by other tools.</p>
+{% if let Some(lists) = lists %}
+<h2 id="fixed">Fixed here</h2>
+{% if lists.fixed.is_empty() %}
+<p>No package fixes a vulnerability that is in Debian unstable.</p>
+{% else %}
+<p>Debian unstable has these vulnerabilities, but the versions here don't.</p>
+<div class="table">
+<table class="issues">
+<thead><tr><th>Source package</th><th>Version</th><th>Vulnerabilities</th></tr></thead>
+<tbody>
+{% for entry in lists.fixed %}
+<tr>
+<td><a href="/packages/{{ entry.package.name }}#security">{{ entry.package.source }}</a></td>
+<td>{{ entry.package.version }}</td>
+<td><ul>
+{% for issue in entry.issues %}
+<li>{% call issues::issue_link(issue) %}{% endcall %}</li>
+{% endfor %}
+</ul></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+
+<h2 id="affected">Known vulnerabilities</h2>
+{% if lists.affected.is_empty() %}
+<p>There are no known vulnerabilities in the packages here.</p>
+{% else %}
+<p>The versions here have these vulnerabilities.</p>
+<div class="table">
+<table class="issues">
+<thead><tr><th>Source package</th><th>Version</th><th>Vulnerabilities</th></tr></thead>
+<tbody>
+{% for entry in lists.affected %}
+<tr>
+<td><a href="/packages/{{ entry.package.name }}#security">{{ entry.package.source }}</a></td>
+<td>{{ entry.package.version }}</td>
+<td><ul>
+{% for issue in entry.issues %}
+<li>{% call issues::issue_link(issue) %}{% endcall %}
+{% call issues::missing_fix(issue) %}{% endcall %}</li>
+{% endfor %}
+</ul></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+
+{% if !lists.unclear.is_empty() %}
+<h2 id="unclear">Possible vulnerabilities</h2>
+<p>These are open in Debian unstable, and not known to be fixed in the versions
+here.</p>
+<div class="table">
+<table class="issues">
+<thead><tr><th>Source package</th><th>Version</th><th>Vulnerabilities</th></tr></thead>
+<tbody>
+{% for entry in lists.unclear %}
+<tr>
+<td><a href="/packages/{{ entry.package.name }}#security">{{ entry.package.source }}</a></td>
+<td>{{ entry.package.version }}</td>
+<td><ul>
+{% for issue in entry.issues %}
+<li>{% call issues::issue_link(issue) %}{% endcall %}</li>
+{% endfor %}
+</ul></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+{% else %}
+<p class="muted">Known vulnerabilities have not been looked up yet.</p>
+{% endif %}
+{% endblock %}

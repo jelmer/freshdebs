@@ -1,0 +1,19 @@
+Source: freshdebs-archive
+Section: misc
+Priority: optional
+Maintainer: Freshdebs Bot <packages@freshdebs.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Homepage: https://www.freshdebs.org/
+
+Package: freshdebs-archive
+Architecture: all
+Depends: ${misc:Depends}
+Enhances: apt
+Description: apt configuration for the freshdebs.org repository
+ freshdebs.org has automatically generated packages of popular upstream
+ projects that are not in Debian yet, or that have a newer release than Debian
+ does.
+ .
+ This package adds that repository to the sources of apt, along with the key
+ that it is signed with.

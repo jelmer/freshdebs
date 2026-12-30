@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ package.name }} - freshdebs{% endblock %}
+{% import "issues.html" as issues %}
+{% block body %}
+<p><a href="/">freshdebs</a></p>
+<h1>{{ package.name }}</h1>
+<p>{{ package.summary }}</p>
+
+<h2>Compared to Debian</h2>
+{% match package.origin %}
+{% when Origin::New %}
+<p>This package was created by freshdebs. It is not based on packaging from
+Debian.</p>
+{% when Origin::Debian %}
+<p>This is Debian's own package, updated by freshdebs to a newer upstream
+release.</p>
+{% endmatch %}
+{% if let Some(debian) = debian %}
+{% if debian.contains(package.name) %}
+{% if self.superseded() %}
+<p><strong>Debian unstable has a newer version, so use that one instead.</strong></p>
+{% endif %}
+<dl>
+<dt>freshdebs</dt><dd>{{ package.version }}</dd>
+{% for suite in SUITES %}
+{% if let Some(version) = debian.get(package.name, suite) %}
+<dt>Debian {{ suite }}</dt><dd><a href="https://packages.debian.org/{{ suite }}/{{ package.name }}">{{ version }}</a></dd>
+{% else if suite != "experimental" %}
+<dt>Debian {{ suite }}</dt><dd class="muted">not available</dd>
+{% endif %}
+{% endfor %}
+</dl>
+{% else if debian.contains(package.source) %}
+<p>Debian has the source package {{ package.source }}, but it does not build
+{{ package.name }}.</p>
+{% else %}
+<p>Debian does not have this package.</p>
+{% endif %}
+{% if debian.contains(package.source) %}
+<p><a href="https://tracker.debian.org/pkg/{{ package.source }}">{{ package.source }} in Debian</a></p>
+{% endif %}
+{% else %}
+<p class="muted">The versions in Debian could not be looked up.</p>
+{% endif %}
+
+<h2 id="security">Security</h2>
+{% if let Some(report) = security %}
+{% if !report.affected.is_empty() %}
+<p><strong>This version has known vulnerabilities:</strong></p>
+<ul>
+{% for issue in report.affected %}
+<li>{% call issues::issue_link(issue) %}{% endcall %}
+{% call issues::missing_fix(issue) %}{% endcall %}</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if !report.fixed.is_empty() %}
+<p>Fixed in this version, but not in Debian unstable:</p>
+<ul>
+{% for issue in report.fixed %}
+<li>{% call issues::issue_link(issue) %}{% endcall %}</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if !report.unclear.is_empty() %}
+<p>Open in Debian unstable, and not known to be fixed in this version:</p>
+<ul>
+{% for issue in report.unclear %}
+<li>{% call issues::issue_link(issue) %}{% endcall %}</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if report.affected.is_empty() && report.fixed.is_empty() && report.unclear.is_empty() %}
+<p>There are no known vulnerabilities in this version.</p>
+{% endif %}
+<p class="muted">According to <a href="https://osv.dev/">OSV</a> and
+<a href="https://security-tracker.debian.org/tracker/source-package/{{ package.source }}">Debian's security tracker</a>.
+{% if in_feed %}All that are known for any version: <a href="/osv/{{ package.source }}.json">{{ package.source }}.json</a>,
+in the <a href="/osv/">OSV format</a>.{% endif %}</p>
+{% else %}
+<p class="muted">Known vulnerabilities have not been looked up yet.</p>
+{% endif %}
+
+{% if let Some(changelog) = changelog %}
+<h2>Changelog</h2>
+<pre>{{ changelog }}</pre>
+{% endif %}
+
+<h2>Install</h2>
+<p>With the <a href="/">freshdebs repository</a> added, as root:</p>
+<pre><code>apt install -t freshdebs {{ package.name }}</code></pre>
+
+{% if !package.description.is_empty() %}
+<h2>Description</h2>
+{% for paragraph in package.description %}
+<p class="paragraph">{{ paragraph }}</p>
+{% endfor %}
+{% endif %}
+
+<h2>Details</h2>
+<dl>
+<dt>Version</dt><dd>{{ package.version }}</dd>
+{% if let Some(project) = project %}
+<dt>Based on</dt><dd><a href="{{ project.url }}">{{ project.name }}</a>{% if !project.registry.is_other() %} from {{ project.registry }}{% endif %}</dd>
+{% endif %}
+{% if let Some(url) = self.repology_url() %}
+<dt>Other distributions</dt><dd><a href="{{ url }}">Versions according to Repology</a></dd>
+{% endif %}
+{% if let Some(homepage) = package.homepage %}
+<dt>Upstream</dt><dd><a href="{{ homepage }}" rel="nofollow">{{ homepage }}</a></dd>
+{% endif %}
+{% if let Some(Source { vcs_git: Some(vcs_git), .. }) = source %}
+<dt>Packaging</dt><dd><code>git clone {{ vcs_git }}</code></dd>
+{% endif %}
+<dt>Source package</dt><dd>{{ package.source }}{% if let Some(source) = source %} (<a href="/{{ source.dsc }}">.dsc</a>){% endif %}</dd>
+<dt>Download</dt><dd><a href="/{{ package.filename }}">{{ package.basename() }}</a></dd>
+{% if let Some(filename) = package.debug_symbols %}
+<dt>Debug symbols</dt><dd><a href="/{{ filename }}">{{ archive::basename(filename) }}</a></dd>
+{% endif %}
+{% if let Some(depends) = package.depends %}
+<dt>Depends</dt><dd>{% for alternatives in depends.0 %}{% for relation in alternatives %}<a href="/dependency/{{ relation|urlencode_strict }}">{{ relation }}</a>{% if !loop.last %} | {% endif %}{% endfor %}{% if !loop.last %}, {% endif %}{% endfor %}</dd>
+{% endif %}
+{% if !siblings.is_empty() %}
+<dt>From the same source</dt><dd>{% for name in siblings %}<a href="/packages/{{ name }}">{{ name }}</a>{% if !loop.last %}, {% endif %}{% endfor %}</dd>
+{% endif %}
+</dl>
+{% endblock %}

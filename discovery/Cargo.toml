@@ -1,0 +1,49 @@
+[package]
+name = "freshdebs-discovery"
+version = "0.1.0"
+edition = "2021"
+description = "Find upstream projects for freshdebs.org to package"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+async-compression = { version = "0.4.56", features = ["tokio", "zstd"] }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+crates_io_api = { version = "0.12", default-features = false, features = ["rustls"] }
+debian-control = "0.3.21"
+# TODO(jelmer): Use the release after 0.191; that one doesn't build as a library
+# and doesn't have the pydist module.
+debianize = { git = "http://[2a01:348:125:8::5]:8085/git/debian-codemods.git", branch = "freshdebs-discovery" }
+debversion = "0.5.6"
+env_logger = "0.11.13"
+freshdebs-common = { path = "../common" }
+futures = "0.3.34"
+gomod-parser = "0.6.1"
+# TODO(jelmer): Use a release once there is one with CodebaseUpload.
+janitor-types = { git = "https://github.com/jelmer/janitor", rev = "0bd2cc1eb93815466ab07e4ef3f7dc16821849d4" }
+indexmap = "2.15.0"
+log = "0.4.35"
+osv = { version = "0.3.0", features = ["client"] }
+pep440_rs = "0.7"
+pep508_rs = "0.9"
+percent-encoding = "2.3.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["gzip", "json", "rustls", "stream"] }
+select = "0.6.1"
+semver = { version = "1", features = ["serde"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+shlex = "2.0.1"
+sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio"] }
+thiserror = "2.0.27"
+tokio = { version = "1.55.1", features = ["io-util", "macros", "process", "rt-multi-thread", "time"] }
+toml = "1.2.3"
+tokio-util = { version = "0.7", features = ["io"] }
+udd = "0.1.0"
+upstream-ontologist = { version = "0.3.28", default-features = false, features = ["r-description"] }
+url = { version = "2.5.9", features = ["serde"] }
+libversion = "0.3.3"
+
+[dev-dependencies]
+axum = "0.8.9"
+tempfile = "3"
+tokio = { version = "1.55.1", features = ["net", "test-util"] }

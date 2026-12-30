@@ -1,0 +1,5 @@
+Types: deb deb-src
+URIs: https://www.freshdebs.org/
+Suites: freshdebs
+Components: main
+Signed-By: /etc/apt/keyrings/freshdebs.gpg

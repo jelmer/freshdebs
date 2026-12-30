@@ -1,0 +1,2 @@
+{% macro issue_link(issue) %}<a href="{{ issue.url() }}">{{ issue.id() }}</a>{% if let Some(summary) = issue.summary %}: {{ summary|truncate(200) }}{% endif %}{% endmacro %}
+{% macro missing_fix(issue) %}<span class="affected">{% if let Some(version) = issue.fixed_in %}fixed in {{ version }}, which is not here yet{% else %}no upstream release fixes this yet{% endif %}</span>{% endmacro %}

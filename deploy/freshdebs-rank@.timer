@@ -1,0 +1,12 @@
+[Unit]
+Description=List the most popular projects on %i for freshdebs every week
+
+[Timer]
+OnCalendar=Sun 01:00
+# Not all registries at once.
+RandomizedDelaySec=5h
+FixedRandomDelay=true
+Persistent=true
+
+[Install]
+WantedBy=timers.target

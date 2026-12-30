@@ -1,0 +1,47 @@
+Package: python3-foo
+Version: 1.9-1~fresh1
+Architecture: all
+Filename: fresh-releases/pkg/foo/python3-foo_1.9.deb
+Description: old foo
+
+Package: python3-foo
+Version: 1.10-1~fresh1
+Architecture: all
+Source: foo (1.10-1)
+Depends: python3:any, bar (>= 1.0) | libbar
+Filename: fresh-releases/pkg/foo/python3-foo_1.10.deb
+Homepage: https://example.com/foo
+Description: does <foo>
+ With a longer
+ description.
+ .
+ In two paragraphs.
+
+Package: foo-doc
+Version: 1.10-1~fresh1
+Architecture: all
+Source: foo
+Filename: fresh-releases/pkg/foo/foo-doc_1.10.deb
+Description: documentation for foo
+
+Package: bar
+Version: 2.0-1~fresh1
+Architecture: all
+Provides: libbar (= 1.5)
+Filename: debianize/pkg/bar/bar_2.0.deb
+Homepage: javascript:alert(1)
+Description: does bar
+
+Package: bar-dbgsym
+Version: 2.0-1~fresh1
+Architecture: amd64
+Source: bar
+Filename: debianize/pkg/bar/bar-dbgsym_2.0.deb
+Description: debug symbols for bar
+
+Package: foo-doc-dbgsym
+Version: 1.9-1~fresh1
+Architecture: amd64
+Source: foo
+Filename: fresh-releases/pkg/foo/foo-doc-dbgsym_1.9.deb
+Description: debug symbols for foo-doc

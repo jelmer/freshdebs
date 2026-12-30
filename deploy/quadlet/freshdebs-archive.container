@@ -1,0 +1,20 @@
+[Unit]
+Description=freshdebs apt archive
+Requires=freshdebs-postgres.service freshdebs-redis.service
+After=freshdebs-postgres.service freshdebs-redis.service
+
+[Container]
+Pod=freshdebs.pod
+Image=ghcr.io/jelmer/janitor/archive:latest
+Exec=--config=/etc/janitor/janitor.conf --dists-directory=/srv/freshdebs/dists --cache-directory=/srv/freshdebs/cache
+Secret=freshdebs-postgres-password,type=env,target=PGPASSWORD
+Volume=/srv/freshdebs/src/deploy/janitor.conf:/etc/janitor/janitor.conf:ro
+Volume=/srv/freshdebs/artifacts:/srv/freshdebs/artifacts:ro
+Volume=/srv/freshdebs/dists:/srv/freshdebs/dists
+Volume=/srv/freshdebs/cache:/srv/freshdebs/cache
+Volume=/srv/freshdebs/gnupg:/root/.gnupg
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300

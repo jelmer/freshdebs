@@ -1,0 +1,42 @@
+FROM docker.io/library/debian:testing-slim AS build
+
+RUN apt-get update --yes \
+ && apt-get install --yes --no-install-recommends \
+        ca-certificates \
+        cargo \
+        clang \
+        git \
+        python3-dev \
+        libssl-dev \
+        lintian \
+        nettle-dev \
+        pkg-config \
+ && apt-get clean
+
+COPY Cargo.toml Cargo.lock /src/
+COPY common /src/common
+COPY discovery /src/discovery
+COPY site /src/site
+RUN cargo install --locked --path /src/discovery --root /usr/local
+
+FROM docker.io/library/debian:testing-slim
+
+# dh-python has the mapping from PyPI projects to packages, and perl the list of
+# modules that come with it. The binaries load
+# Breezy when they start, because of the crates that debianize uses.
+RUN apt-get update --yes \
+ && apt-get install --yes --no-install-recommends \
+        ca-certificates \
+        dh-python \
+        git \
+        libssl3t64 \
+        perl \
+        python3 \
+        python3-breezy \
+ && apt-get satisfy --yes --no-install-recommends \
+        "libpython$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')" \
+ && apt-get clean
+
+COPY --from=build /usr/local/bin/discover /usr/local/bin/
+
+USER nobody

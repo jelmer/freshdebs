@@ -1,0 +1,42 @@
+[package]
+name = "freshdebs-site"
+version = "0.1.0"
+edition = "2021"
+description = "Public web site for freshdebs.org"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+askama = "0.16.1"
+axum = "0.8.9"
+base64 = "0.23.1"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "serde"] }
+clap = { version = "4.6.10", features = ["derive"] }
+deb822-fast = "0.2.3"
+debian-changelog = "0.2.26"
+debian-control = { version = "0.3.21", default-features = false }
+debversion = { version = "0.5.6", features = ["sqlx"] }
+env_logger = "0.11.13"
+freshdebs-common = { path = "../common" }
+futures = "0.3.34"
+# TODO(jelmer): Use a release once there is one with RunSummary.
+janitor-types = { git = "https://github.com/jelmer/janitor", rev = "0bd2cc1eb93815466ab07e4ef3f7dc16821849d4" }
+liblzma = "0.4.9"
+log = "0.4.35"
+osv = { version = "0.3.0", default-features = false, features = ["schema"] }
+pep440_rs = "0.7"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+semver = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio"] }
+tar = "0.4"
+thiserror = "2.0.27"
+tokio = { version = "1.55.1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+udd = "0.1.0"
+url = { version = "2.5.9", features = ["serde"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }

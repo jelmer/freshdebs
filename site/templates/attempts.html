@@ -1,0 +1,48 @@
+<h2>Last {{ bars.len() }} days</h2>
+{% if self.is_empty() %}
+<p class="muted">There are no results for {% if registry.is_other() %}other packages{% else %}projects from {{ registry }}{% endif %} yet.</p>
+{% else %}
+<ul class="legend">
+{% for outcome in Outcome::ALL %}
+<li><svg class="{{ outcome.class() }}" width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2"/></svg> {{ outcome.label() }}: {{ totals[loop.index0] }}</li>
+{% endfor %}
+</ul>
+<div class="table">
+<svg class="chart" width="{{ self.width() }}" height="204" role="img" aria-label="Number of results on each day">
+{% for (value, y) in ticks %}
+<line x1="{{ PLOT_LEFT }}" x2="{{ self.width() }}" y1="{{ y }}" y2="{{ y }}"/>
+<text x="{{ PLOT_LEFT - 8 }}" y="{{ y + 4.0 }}" text-anchor="end">{{ value }}</text>
+{% endfor %}
+{% for bar in bars %}
+<g><title>{{ bar.day.format("%-d %B") }}
+{%- for outcome in Outcome::ALL %}
+{{ outcome.label() }}: {{ bar.counts[loop.index0] }}
+{%- endfor %}</title>
+<rect class="day" x="{{ bar.x }}" y="{{ PLOT_TOP }}" width="{{ DAY_WIDTH }}" height="{{ PLOT_HEIGHT }}"/>
+{%- for (outcome, outline) in bar.parts %}
+<path class="{{ outcome.class() }}" d="{{ outline }}"/>
+{%- endfor %}
+</g>
+{% if self.has_label(loop.index0) %}
+<text x="{{ bar.x + DAY_WIDTH / 2 }}" y="198" text-anchor="{% if loop.last %}end{% else %}middle{% endif %}"{% if loop.last %} dx="{{ DAY_WIDTH / 2 }}"{% endif %}>{{ bar.day.format("%-d %b") }}</text>
+{% endif %}
+{% endfor %}
+</svg>
+</div>
+<p class="muted">Projects can be counted more than once.</p>
+<details>
+<summary>Table</summary>
+<div class="table">
+<table>
+<thead><tr><th>Day (UTC)</th>{% for outcome in Outcome::ALL %}<th>{{ outcome.label() }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for bar in bars.iter().rev() %}
+{%- if !bar.parts.is_empty() %}
+<tr><td>{{ bar.day }}</td>{% for count in bar.counts %}<td>{{ count }}</td>{% endfor %}</tr>
+{%- endif %}
+{%- endfor %}
+</tbody>
+</table>
+</div>
+</details>
+{% endif %}

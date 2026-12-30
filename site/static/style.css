@@ -1,0 +1,62 @@
+:root { color-scheme: light dark; --muted: light-dark(#5b5b5b, #a8a8a8);
+  --line: light-dark(#ddd, #3a3a3a); --code: light-dark(#f4f4f2, #242424);
+  --link: light-dark(#a80030, #ff7a9c); }
+body { font: 1rem/1.55 system-ui, sans-serif; max-width: 90rem; margin: 0 auto;
+  padding: 2rem 1rem 4rem; }
+h1 { margin: 0; }
+h2 { margin-top: 2.5rem; font-size: 1.25rem; }
+a { color: var(--link); }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 4px;
+  padding: .8rem 1rem; overflow-x: auto; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .45rem 1rem .45rem 0;
+  border-bottom: 1px solid var(--line); }
+td:nth-child(2), td:nth-child(3) { font-variant-numeric: tabular-nums; }
+#packages td, #packages th { white-space: nowrap; }
+/* Only very long names are wrapped. */
+#packages td:nth-child(-n+2) a:first-child { display: inline-block; width: max-content;
+  white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+#packages td:first-child a { max-width: 17rem; }
+#packages td:nth-child(2) a:first-child { max-width: 16rem; }
+#packages td:last-child { white-space: normal; width: 100%; min-width: 11rem; }
+@media (max-width: 86rem) {
+  #packages, #packages tbody { display: block; }
+  #packages tr:has(th) { display: none; }
+  #packages tr { display: flex; flex-wrap: wrap; column-gap: 1.5rem;
+    padding: .45rem 0; border-bottom: 1px solid var(--line); }
+  #packages tr[hidden] { display: none; }
+  #packages td { padding: 0; border: 0; white-space: normal; }
+  #packages td:first-child { width: 100%; font-weight: 600; }
+  #packages td:nth-child(-n+2) a:first-child { display: inline; }
+  #packages td:nth-child(4)::before { content: "Debian: "; color: var(--muted); }
+}
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1.5rem; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+input { font: inherit; padding: .3rem .5rem; width: 20rem; max-width: 100%;
+  box-sizing: border-box; }
+footer { margin-top: 3rem; padding-top: .8rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: .85rem; }
+.muted { color: var(--muted); }
+.paragraph { white-space: pre-line; }
+.fixed, .affected { display: block; font-size: .85rem; }
+.fixed { color: light-dark(#17692c, #7bd191); }
+.affected { color: light-dark(#a33b00, #ffab7a); font-weight: 600; }
+.legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; }
+.chart { display: block; }
+.chart text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart line { stroke: var(--line); }
+.chart .day { fill: transparent; }
+.chart g:hover .day { fill: var(--code); }
+.created { fill: light-dark(#257de0, #338ced); }
+.updated { fill: light-dark(#00b894, #00a888); }
+.nothing-to-do { fill: light-dark(#6a4ce2, #9887ef); }
+.issues ul { margin: 0; padding: 0; list-style: none; }
+.issues td:last-child { width: 100%; min-width: 15rem; }
+.issues td:first-child { min-width: 12rem; }
+.issues td:nth-child(2) { white-space: nowrap; }
+.lookup { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+button { font: inherit; padding: .3rem .9rem; }
+.status td:nth-child(2) { width: 50%; min-width: 11rem; }
+.status td { overflow-wrap: anywhere; min-width: 7rem; }

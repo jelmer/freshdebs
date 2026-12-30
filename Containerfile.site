@@ -1,0 +1,35 @@
+FROM docker.io/library/debian:sid-slim AS build
+
+RUN apt-get update --yes \
+ && apt-get install --yes --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        cargo \
+        debhelper \
+ && apt-get clean
+
+COPY archive-package /archive/src
+RUN cd /archive/src \
+ && dpkg-buildpackage --build=binary --no-sign \
+ && mv ../freshdebs-archive_*.deb /archive/archive.deb
+
+COPY Cargo.toml Cargo.lock /src/
+COPY common /src/common
+COPY discovery /src/discovery
+COPY site /src/site
+RUN cargo install --locked --path /src/site --root /usr/local
+
+FROM docker.io/library/debian:sid-slim
+
+RUN apt-get update --yes \
+ && apt-get install --yes --no-install-recommends ca-certificates \
+ && apt-get clean
+
+COPY --from=build /usr/local/bin/freshdebs-site /usr/local/bin/
+COPY --from=build /archive/archive.deb /archive/src/install.sh /usr/share/freshdebs-site/
+
+USER nobody
+EXPOSE 8000
+ENTRYPOINT ["freshdebs-site", "--listen=0.0.0.0:8000", \
+    "--archive-package=/usr/share/freshdebs-site/archive.deb", \
+    "--install-script=/usr/share/freshdebs-site/install.sh"]

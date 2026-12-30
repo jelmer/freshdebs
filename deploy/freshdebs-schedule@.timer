@@ -1,0 +1,12 @@
+[Unit]
+Description=Queue candidates for popular projects on %i for freshdebs every day
+
+[Timer]
+OnCalendar=08:00
+# Not all registries at once.
+RandomizedDelaySec=10h
+FixedRandomDelay=true
+Persistent=true
+
+[Install]
+WantedBy=timers.target

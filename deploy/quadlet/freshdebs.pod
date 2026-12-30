@@ -1,0 +1,18 @@
+[Unit]
+Description=freshdebs janitor instance
+
+[Pod]
+PodName=freshdebs
+# Podman's built-in infra container needs catatonit on the host.
+PodmanArgs=--infra-image=registry.k8s.io/pause:3.10
+# Only the public ports, on the WireGuard address the reverse proxy uses. The
+# admin ports, PostgreSQL and Redis have no authentication worth relying on.
+PublishPort=192.168.2.5:8094:8000
+PublishPort=192.168.2.5:8090:8090
+PublishPort=192.168.2.5:8095:8091
+PublishPort=192.168.2.5:9915:9915
+PublishPort=192.168.2.5:9919:9919
+PublishPort=192.168.2.5:9924:9924
+
+[Install]
+WantedBy=default.target

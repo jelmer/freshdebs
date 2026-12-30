@@ -1,0 +1,19 @@
+[Unit]
+Description=Queue candidates for popular projects on %i for freshdebs
+Requires=freshdebs-postgres.service freshdebs-runner.service
+After=freshdebs-postgres.service freshdebs-runner.service
+
+[Container]
+Pod=freshdebs.pod
+StartWithPod=false
+Image=localhost/freshdebs/discovery:latest
+Exec=discover %i schedule --git-store=/srv/freshdebs/git --git-store-url=http://192.168.2.5:9924/
+# Owns the repositories in the git store.
+User=root
+Volume=/srv/freshdebs/git:/srv/freshdebs/git
+Secret=freshdebs-postgres-password,type=env,target=PGPASSWORD
+
+[Service]
+Type=oneshot
+# crates.io allows one request per second.
+TimeoutStartSec=4h

@@ -1,0 +1,7 @@
+Package: foo
+Version: 1.10-1~fresh1
+Directory: pool
+Vcs-Git: https://git.example.com/foo.git -b main
+Files:  0123 12 foo_1.10.dsc
+  4567 34 foo_1.10.orig.tar.gz
+  89ab 56 foo_1.10-1~fresh1.debian.tar.xz

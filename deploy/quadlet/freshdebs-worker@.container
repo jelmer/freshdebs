@@ -1,0 +1,40 @@
+[Unit]
+Description=freshdebs janitor worker %i
+After=freshdebs-runner.service freshdebs-git-store.service
+StartLimitIntervalSec=0
+
+[Container]
+# Runs code from arbitrary upstreams, so it is not in the pod, and it can only
+# reach the internet and the runner and git store.
+Image=localhost/freshdebs/worker:latest
+# This does one run and exits, so that every run starts with a clean container
+# and from the newest image.
+# The runner gives up on runs that take long if it can't ask the worker about them.
+Entrypoint=/usr/local/bin/worker-firewall
+Environment="WORKER_ALLOW=192.168.2.5 . 9919, 192.168.2.5 . 9924"
+Exec=tini-static -- janitor-worker --port=9821 --listen-address=:: --base-url=http://192.168.2.5:9919/ --my-url=http://192.168.2.5:983%i/
+PublishPort=192.168.2.5:983%i:9821
+Environment=WORKER_NAME=worker%i
+# As many as CPUQuota allows; builds would otherwise look at the number of CPUs
+# in the machine, and run out of memory.
+Environment=DEB_BUILD_OPTIONS=parallel=4
+# The changelog entry for the build is not made with the committer that the runner
+# passes on.
+Environment="DEBFULLNAME=Freshdebs Bot" DEBEMAIL=packages@freshdebs.org
+Secret=freshdebs-worker-password,type=env,target=WORKER_PASSWORD
+# Upstream code can read this, so the token should not have any scopes.
+Secret=freshdebs-github-token,type=env,target=GITHUB_TOKEN
+Volume=/srv/freshdebs/sbuild:/root/.cache/sbuild:ro
+# The firewall needs NET_ADMIN, and drops it. The other two are for sbuild, which
+# makes namespaces and mounts /proc in them.
+AddCapability=NET_ADMIN SYS_ADMIN
+Unmask=ALL
+
+[Service]
+Restart=always
+RestartSec=10
+CPUQuota=400%
+MemoryMax=12G
+
+[Install]
+WantedBy=default.target

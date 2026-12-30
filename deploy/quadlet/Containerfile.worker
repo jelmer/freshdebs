@@ -1,0 +1,111 @@
+# TODO(jelmer): Drop once unstable has a debian-codemods with the fixes from this
+# branch. Crates can't be packaged without them.
+FROM docker.io/library/debian:testing-slim AS debianize
+
+RUN apt-get update --yes \
+ && apt-get install --yes --no-install-recommends \
+        ca-certificates \
+        cargo \
+        clang \
+        git \
+        libssl-dev \
+        lintian \
+        nettle-dev \
+        pkg-config \
+        python3-dev \
+ && apt-get clean
+
+ARG DEBIAN_CODEMODS
+RUN git clone --quiet --depth=1 --branch=freshdebs \
+        http://[2a01:348:125:8::5]:8085/git/debian-codemods.git /src \
+ && test "$(git -C /src rev-parse HEAD)" = "$DEBIAN_CODEMODS" \
+ && cargo build --release --locked --jobs=8 --manifest-path=/src/Cargo.toml -p debianize --bin debianize
+
+ARG UPSTREAM_ONTOLOGIST_PY
+RUN git clone --quiet --depth=1 --branch=freshdebs \
+        http://[2a01:348:125:8::5]:8085/git/upstream-ontologist-py.git /ontologist \
+ && test "$(git -C /ontologist rev-parse HEAD)" = "$UPSTREAM_ONTOLOGIST_PY" \
+ && cargo build --release --locked --jobs=8 --manifest-path=/ontologist/Cargo.toml \
+        --features=extension-module,debcargo
+
+FROM localhost/freshdebs/janitor-worker:latest
+
+ARG DEBIAN_FRONTEND=noninteractive
+# Without a UTF-8 locale breezy fails on non-ASCII file names.
+ENV LANG=C.UTF-8
+
+# The base image is on testing, which debian-codemods regularly drops out of.
+RUN echo 'deb http://deb.debian.org/debian unstable main' > /etc/apt/sources.list.d/unstable.list \
+ && apt-get update --yes \
+ && apt-get satisfy --yes --no-install-recommends \
+        brz-debian \
+        debcargo \
+        debhelper \
+        debian-codemods \
+        decopy \
+        devscripts \
+        dh-cargo \
+        dh-python \
+        distro-info-data \
+        gpg \
+        libmetacpan-client-perl \
+        nftables \
+        pristine-tar \
+        python3-debmutate \
+        python3-tomlkit \
+        python3-upstream-ontologist \
+        quilt \
+        uidmap \
+        wget \
+ && apt-get clean
+
+# TODO(jelmer): Drop once there is a release of brz-debian that has the fixes from
+# this branch. Updating packages fails without them.
+ARG BREEZY_DEBIAN
+RUN rm -r /usr/lib/python3/dist-packages/breezy/plugins/debian \
+ && git clone --quiet --depth=1 --branch=freshdebs \
+        http://[2a01:348:125:8::5]:8085/git/breezy-debian.git \
+        /usr/lib/python3/dist-packages/breezy/plugins/debian \
+ && test "$(git -C /usr/lib/python3/dist-packages/breezy/plugins/debian rev-parse HEAD)" = "$BREEZY_DEBIAN"
+
+# TODO(jelmer): Drop once debmutate 0.85 is in unstable. Older versions don't support
+# "Uversionmangle: auto" in debian/watch.
+RUN git clone --quiet --depth=1 https://salsa.debian.org/jelmer/debmutate.git /usr/src/debmutate \
+ && rm -r /usr/lib/python3/dist-packages/debmutate \
+ && mv /usr/src/debmutate/debmutate /usr/lib/python3/dist-packages/ \
+ && rm -r /usr/src/debmutate
+
+COPY --from=debianize /src/target/release/debianize /usr/bin/debianize
+
+# TODO(jelmer): Drop once unstable has a python-upstream-ontologist with the fix for
+# READMEs with locations like git@example.com:foo.
+RUN rm -r /usr/lib/python3/dist-packages/upstream_ontologist
+COPY --from=debianize /ontologist/py/upstream_ontologist \
+    /usr/lib/python3/dist-packages/upstream_ontologist
+COPY --from=debianize /ontologist/target/release/libupstream_ontologist_py.so \
+    /usr/lib/python3/dist-packages/upstream_ontologist/_upstream_ontologist.so
+RUN python3 -c "import upstream_ontologist.guess"
+
+COPY --chmod=755 freshdebs-package.py /usr/local/bin/freshdebs-package
+COPY sbuildrc /root/.sbuildrc
+COPY devscripts.conf /etc/devscripts.conf
+COPY create-chroot.sh /usr/local/bin/create-chroot
+COPY --chmod=755 worker-firewall.sh /usr/local/bin/worker-firewall
+
+# Breezy before 3.3.25 breaks off pushes of more than 1 MiB over HTTP.
+# TODO(jelmer): Drop once unstable has a newer Breezy.
+ADD --chmod=644 https://raw.githubusercontent.com/breezy-team/breezy/brz-3.3.26/breezy/transport/http/urllib.py \
+    /usr/lib/python3/dist-packages/breezy/transport/http/urllib.py
+
+# Older versions get the tag objects rather than the commits of tags over HTTP, and
+# take hours to merge into large trees.
+# TODO(jelmer): Drop once unstable has a Breezy with the fix from this branch.
+ARG BREEZY
+RUN git clone --quiet --depth=1 --branch=freshdebs \
+        http://[2a01:348:125:8::5]:8085/git/breezy.git /usr/src/breezy \
+ && test "$(git -C /usr/src/breezy rev-parse HEAD)" = "$BREEZY" \
+ && cd /usr/src/breezy/breezy \
+ && cp git/commit.py git/remote.py git/transform.py git/transportgit.py git/tree.py \
+        /usr/lib/python3/dist-packages/breezy/git/ \
+ && cp commit.py merge.py transform.py /usr/lib/python3/dist-packages/breezy/ \
+ && rm -r /usr/src/breezy

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{% if registry.is_other() %}Other packages{% else %}Packages from {{ registry }}{% endif %} - freshdebs{% endblock %}
+{% block body %}
+<p><a href="/">freshdebs</a> / <a href="/registries/">registries</a></p>
+<h1>{% if registry.is_other() %}Other packages{% else %}Packages from {{ registry }}{% endif %}</h1>
+<p>{% if registry.is_other() %}Packages in Debian and other projects that aren't
+from one of the <a href="/registries/">registries</a>.{% else %}Made from projects on <a href="{{ registry.url() }}">{{ registry }}</a>.{% endif %}
+{% if !table.packages.is_empty() %}{{ created }} of these {{ table.packages.len() }} packages {% if created == 1 %}was{% else %}were{% endif %}
+created by freshdebs; the others are Debian's own, updated to a newer upstream
+release.{% endif %}</p>
+{% if let Some(attempts) = attempts %}{{ attempts|safe }}
+<h2>Packages</h2>{% endif %}
+{{ table|safe }}
+{% endblock %}

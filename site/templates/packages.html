@@ -1,0 +1,28 @@
+{% if !packages.is_empty() %}
+<p id="filter" hidden><label for="query">Filter</label>
+<input type="search" id="query" autocomplete="off" placeholder="Name, project or description">
+<span id="matches" class="muted" role="status"></span></p>
+<div class="table">
+<table id="packages">
+<thead><tr><th>Package</th><th>Based on</th><th>Version</th><th>Debian unstable</th><th>Description</th></tr></thead>
+<tbody>
+{% for package in packages %}
+<tr>
+<td><a href="/packages/{{ package.name }}">{{ package.name }}</a></td>
+<td>{% if let Some(project) = self.project(package) %}<a href="{{ project.url }}">{{ project.name }}</a>{% if registry.is_none() && !project.registry.is_other() %} from <a href="/registries/{{ project.registry.slug() }}">{{ project.registry }}</a>{% endif %}{% else %}<span class="muted">unknown</span>{% endif %}</td>
+<td>{{ package.version }}
+{%- if let Some(report) = self.report(package) %}
+{%- if !report.fixed.is_empty() %} <a class="fixed" href="/packages/{{ package.name }}#security">fixes {{ report.fixed.len() }} known vulnerabilit{{ report.fixed.len()|pluralize("y", "ies") }}</a>{% endif %}
+{%- if !report.affected.is_empty() %} <a class="affected" href="/packages/{{ package.name }}#security">has {{ report.affected.len() }} known vulnerabilit{{ report.affected.len()|pluralize("y", "ies") }}</a>{% endif %}
+{%- endif %}</td>
+<td>{% if let Some(debian) = debian %}{% if let Some(version) = debian.get(package.name, "unstable") %}<a href="https://packages.debian.org/unstable/{{ package.name }}">{{ version }}</a>{% else %}<span class="muted">not packaged</span>{% endif %}{% else %}<span class="muted">unknown</span>{% endif %}</td>
+<td>{{ package.summary }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<script>{{ crate::FILTER_SCRIPT|safe }}</script>
+{% else %}
+<p class="muted">There are no packages yet.</p>
+{% endif %}

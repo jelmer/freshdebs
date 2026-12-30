@@ -1,0 +1,16 @@
+[Unit]
+Description=List the most popular projects on %i for freshdebs
+Requires=freshdebs-postgres.service
+After=freshdebs-postgres.service
+
+[Container]
+Pod=freshdebs.pod
+StartWithPod=false
+Image=localhost/freshdebs/discovery:latest
+Exec=discover %i rank
+Secret=freshdebs-postgres-password,type=env,target=PGPASSWORD
+
+[Service]
+Type=oneshot
+# crates.io allows one request per second.
+TimeoutStartSec=4h

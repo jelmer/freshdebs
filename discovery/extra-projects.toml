@@ -1,0 +1,35 @@
+# Projects to package even if they aren't among the most popular ones of their
+# registry, e.g. applications that people don't install from there. Leave out
+# those that are in Debian.
+crates_io = ["git-cliff"]
+go = [
+    "github.com/danielmiessler/fabric",
+    "github.com/ollama/ollama",
+]
+# TODO(jelmer): Add saleor. Its old tags, such as 2018.09, look newer than 3.x.
+other = [
+    "github.com/DefectDojo/django-DefectDojo",
+    "github.com/allegro/ralph",
+    "github.com/babybuddy/babybuddy",
+    "github.com/healthchecks/healthchecks",
+    "github.com/inventree/InvenTree",
+    "github.com/paperless-ngx/paperless-ngx",
+    "github.com/sissbruecker/linkding",
+    "github.com/tubearchivist/tubearchivist",
+    "github.com/wger-project/wger",
+    "github.com/zulip/zulip",
+    "gitlab.com/glitchtip/glitchtip-backend",
+]
+pypi = [
+    "aider-chat",
+    "archivebox",
+    "django-spirit",
+    "mayan-edms",
+    "misago",
+    "nautobot",
+    "netbox",
+    "pretix",
+    "rdmo",
+    "spotdl",
+    "weblate",
+]

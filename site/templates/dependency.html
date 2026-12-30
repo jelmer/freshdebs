@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ relation }} - freshdebs{% endblock %}
+{% macro list(candidates, base) %}
+{% if candidates.is_empty() %}
+<p class="muted">No package satisfies this.</p>
+{% else %}
+<ul>
+{% for candidate in candidates %}
+<li><a href="{{ base }}/{{ candidate.package }}">{{ candidate.package }}</a> {{ candidate.version }}
+{%- if candidate.is_provider %} <span class="muted">provides {{ relation.name }}</span>{% endif %}</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}
+{% block body %}
+<p><a href="/">freshdebs</a></p>
+<h1>{{ relation }}</h1>
+<p>Packages that satisfy this dependency.</p>
+
+<h2>freshdebs</h2>
+{% call list(candidates, "/packages") %}{% endcall %}
+
+{% if let Some(debian) = debian %}
+{% for (suite, candidates) in debian %}
+{% if !candidates.is_empty() || *suite != "experimental" %}
+<h2>Debian {{ suite }}</h2>
+{% let base = format!("https://packages.debian.org/{suite}") %}
+{% call list(candidates, base) %}{% endcall %}
+{% endif %}
+{% endfor %}
+{% else %}
+<p class="muted">The packages in Debian could not be looked up.</p>
+{% endif %}
+{% endblock %}

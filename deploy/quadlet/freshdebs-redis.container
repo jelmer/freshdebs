@@ -1,0 +1,10 @@
+[Unit]
+Description=freshdebs Redis
+
+[Container]
+Pod=freshdebs.pod
+Image=docker.io/library/redis:7
+Exec=redis-server --bind 127.0.0.1 ::1
+
+[Service]
+Restart=on-failure

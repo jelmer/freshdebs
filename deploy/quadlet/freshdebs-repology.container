@@ -1,0 +1,15 @@
+[Unit]
+Description=Import what other distributions package from Repology for freshdebs
+Requires=freshdebs-postgres.service
+After=freshdebs-postgres.service
+
+[Container]
+Pod=freshdebs.pod
+StartWithPod=false
+Image=localhost/freshdebs/discovery:latest
+Exec=discover repology
+Secret=freshdebs-postgres-password,type=env,target=PGPASSWORD
+
+[Service]
+Type=oneshot
+TimeoutStartSec=2h

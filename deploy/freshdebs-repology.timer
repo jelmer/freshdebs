@@ -1,0 +1,12 @@
+[Unit]
+Description=Import what other distributions package from Repology for freshdebs every week
+
+[Timer]
+# Before the lists of popular projects are updated.
+OnCalendar=Sat 12:00
+RandomizedDelaySec=5h
+FixedRandomDelay=true
+Persistent=true
+
+[Install]
+WantedBy=timers.target

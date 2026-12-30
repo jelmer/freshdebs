@@ -1,0 +1,15 @@
+[package]
+name = "freshdebs-common"
+version = "0.1.0"
+edition = "2021"
+description = "Code that discovery and the site share"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+debversion = "0.5.6"
+osv = { version = "0.3.0", default-features = false, features = ["schema"] }
+url = "2.5.9"
+
+[dev-dependencies]
+serde_json = "1.0"

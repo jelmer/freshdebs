@@ -1,0 +1,20 @@
+[Unit]
+Description=freshdebs git store
+Requires=freshdebs-postgres.service freshdebs-redis.service
+After=freshdebs-postgres.service freshdebs-redis.service
+
+[Container]
+Pod=freshdebs.pod
+Image=localhost/freshdebs/janitor-git-store:latest
+# Reaps the background processes that git leaves behind.
+RunInit=true
+PodmanArgs=--init-path=/usr/bin/tini-static
+Exec=--config=/etc/janitor/janitor.conf --path-prefix=/ --vcs-path=/srv/freshdebs/git --client-max-size=8589934592
+Secret=freshdebs-postgres-password,type=env,target=PGPASSWORD
+Volume=/srv/freshdebs/src/deploy/janitor.conf:/etc/janitor/janitor.conf:ro
+Volume=/srv/freshdebs/git:/srv/freshdebs/git
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300

@@ -1,0 +1,14 @@
+[Unit]
+Description=Create the freshdebs build chroot
+
+[Container]
+Image=localhost/freshdebs/worker:latest
+Entrypoint=/usr/local/bin/create-chroot
+Volume=/srv/freshdebs/sbuild:/root/.cache/sbuild
+# mmdebstrap makes namespaces, and mounts /proc in them.
+AddCapability=SYS_ADMIN
+Unmask=ALL
+
+[Service]
+Type=oneshot
+TimeoutStartSec=1800
