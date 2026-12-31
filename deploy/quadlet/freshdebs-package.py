@@ -151,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not update_control(args.codebase, args.branch):
         return 0
-    if changelog_entry:
+    if changelog_entry and os.environ.get("DEB_UPDATE_CHANGELOG") != "leave":
         maintainer = (os.environ["DEBFULLNAME"], os.environ["DEBEMAIL"])
         with ChangelogEditor() as changelog:
             changelog.add_entry([MESSAGE + "."], maintainer=maintainer)
