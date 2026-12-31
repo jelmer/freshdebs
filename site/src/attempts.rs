@@ -97,6 +97,8 @@ pub struct Attempt {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LastAttempt {
     pub day: NaiveDate,
+    pub campaign: String,
+    pub result_code: String,
     pub result: Result<Outcome, String>,
 }
 
@@ -146,8 +148,12 @@ pub async fn attempts(client: &reqwest::Client, runner_url: &Url) -> reqwest::Re
                     outcome,
                 });
             }
-            last.entry(run.codebase.to_string())
-                .or_insert(LastAttempt { day, result });
+            last.entry(run.codebase.to_string()).or_insert(LastAttempt {
+                day,
+                campaign: run.campaign.to_string(),
+                result_code: run.result_code,
+                result,
+            });
         }
         if is_last {
             break;

@@ -663,6 +663,8 @@ async fn get_status(plan: Option<Plan>, last: Option<Result<Outcome, &str>>) -> 
         .collect();
     let last = last.map(|result| LastAttempt {
         day: "2026-12-28".parse().unwrap(),
+        campaign: "debianize".to_string(),
+        result_code: "dist-command-failed".to_string(),
         result: result.map_err(str::to_string),
     });
     let attempts = snapshot.attempts.as_mut().unwrap();
@@ -771,6 +773,13 @@ fn gauge(
 async fn test_metrics() {
     let mut current = snapshot(debian()).unwrap();
     let snapshot = Arc::make_mut(&mut current);
+    let last = LastAttempt {
+        day: "2026-12-28".parse().unwrap(),
+        campaign: "debianize".to_string(),
+        result_code: "dist-command-failed".to_string(),
+        result: Err("No such file".to_string()),
+    };
+    snapshot.attempts.as_mut().unwrap().last = [("foo".to_string(), last)].into();
     snapshot.repology = None;
     // Make python3-foo (1.10-1~fresh1) superseded by an unstable version.
     snapshot.debian = versions(&[("python3-foo", "unstable", "1.10-1")]);
@@ -800,6 +809,19 @@ async fn test_metrics() {
         ("superseded_binary_packages", vec![], Some(1)),
         ("data_source_up", vec![("source", "debian")], Some(1)),
         ("data_source_up", vec![("source", "repology")], Some(0)),
+        (
+            "projects",
+            vec![("registry", "pypi"), ("state", "failed")],
+            Some(1),
+        ),
+        (
+            "codebases",
+            vec![
+                ("campaign", "debianize"),
+                ("last_result_code", "dist-command-failed"),
+            ],
+            Some(1),
+        ),
     ] {
         let value = gauge(&metrics, &format!("freshdebs_{name}"), &labels);
         assert_eq!(value, expected, "{name} {labels:?}");

@@ -22,7 +22,7 @@ pub(crate) struct StatusTemplate<'a> {
 const MAX_RESULTS: usize = 50;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum State {
+pub(crate) enum State {
     Building,
     /// Has the position in the queue.
     Planned(u32),
@@ -36,7 +36,7 @@ enum State {
 }
 
 impl State {
-    fn new(codebase: &str, plans: &Plans, attempts: &Attempts) -> Self {
+    pub(crate) fn new(codebase: &str, plans: &Plans, attempts: &Attempts) -> Self {
         let plan = plans.plans.get(codebase);
         if plans.active.contains(codebase) {
             return State::Building;
@@ -54,6 +54,19 @@ impl State {
             Ok(Outcome::Created | Outcome::Updated) => State::Packaged,
             Ok(Outcome::NothingToDo) => State::NothingToDo,
             Err(_) => State::Failed,
+        }
+    }
+
+    /// Its name in the metrics.
+    pub(crate) fn slug(&self) -> &'static str {
+        match self {
+            State::Building => "building",
+            State::Planned(_) => "planned",
+            State::Packaged => "packaged",
+            State::NothingToDo => "nothing-to-do",
+            State::Failed => "failed",
+            State::Tried => "tried",
+            State::NotPlanned => "not-planned",
         }
     }
 }

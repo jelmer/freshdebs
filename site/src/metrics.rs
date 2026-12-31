@@ -13,6 +13,7 @@ use tokio::sync::watch;
 
 use crate::archive::Origin;
 use crate::snapshot::{Current, Snapshot};
+use crate::status;
 
 const CONTENT_TYPE: &str = "text/plain; version=0.0.4; charset=utf-8";
 
@@ -21,6 +22,8 @@ const DATA_SOURCE_UP: &str = "freshdebs_data_source_up";
 const SOURCE_PACKAGES: &str = "freshdebs_source_packages";
 const BINARY_PACKAGES: &str = "freshdebs_binary_packages";
 const SUPERSEDED: &str = "freshdebs_superseded_binary_packages";
+const PROJECTS: &str = "freshdebs_projects";
+const CODEBASES: &str = "freshdebs_codebases";
 
 fn describe() {
     describe_gauge!(LAST_REFRESH, "When the package indexes were last read");
@@ -33,6 +36,11 @@ fn describe() {
     describe_gauge!(
         SUPERSEDED,
         "Binary packages of which Debian unstable has a newer version"
+    );
+    describe_gauge!(PROJECTS, "Upstream projects by what is happening with them");
+    describe_gauge!(
+        CODEBASES,
+        "Codebases by the result of the last attempt to make a package"
     );
 }
 
@@ -77,6 +85,24 @@ fn record(snapshot: &Snapshot) {
     if let Some(debian) = &snapshot.debian {
         let superseded = snapshot.packages.values().filter(|p| debian.supersedes(p));
         gauge!(SUPERSEDED).set(superseded.count() as f64);
+    }
+
+    if let (Some(projects), Some(plans), Some(attempts)) =
+        (&snapshot.projects, &snapshot.plans, &snapshot.attempts)
+    {
+        for (codebase, project) in projects {
+            let state = status::State::new(codebase, plans, attempts);
+            gauge!(PROJECTS, "registry" => project.registry.slug(), "state" => state.slug())
+                .increment(1);
+        }
+    }
+    for last in snapshot.attempts.iter().flat_map(|a| a.last.values()) {
+        gauge!(
+            CODEBASES,
+            "campaign" => last.campaign.clone(),
+            "last_result_code" => last.result_code.clone()
+        )
+        .increment(1);
     }
 }
 
