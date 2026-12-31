@@ -8,10 +8,12 @@ use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
+use cvss::Severity;
 use metrics_exporter_prometheus::PrometheusBuilder;
 use tokio::sync::watch;
 
 use crate::archive::Origin;
+use crate::security::Security;
 use crate::snapshot::{Current, Snapshot};
 use crate::status;
 
@@ -24,6 +26,7 @@ const BINARY_PACKAGES: &str = "freshdebs_binary_packages";
 const SUPERSEDED: &str = "freshdebs_superseded_binary_packages";
 const PROJECTS: &str = "freshdebs_projects";
 const CODEBASES: &str = "freshdebs_codebases";
+const VULNERABILITY_INFO: &str = "freshdebs_vulnerability_info";
 
 fn describe() {
     describe_gauge!(LAST_REFRESH, "When the package indexes were last read");
@@ -41,6 +44,10 @@ fn describe() {
     describe_gauge!(
         CODEBASES,
         "Codebases by the result of the last attempt to make a package"
+    );
+    describe_gauge!(
+        VULNERABILITY_INFO,
+        "Known vulnerabilities in source packages, compared to Debian unstable; always 1"
     );
 }
 
@@ -103,6 +110,33 @@ fn record(snapshot: &Snapshot) {
             "last_result_code" => last.result_code.clone()
         )
         .increment(1);
+    }
+
+    if let Some(security) = &snapshot.security {
+        record_vulnerabilities(security);
+    }
+}
+
+fn record_vulnerabilities(security: &Security) {
+    for (source, report) in security {
+        for (status, issues) in [
+            ("fixed", &report.fixed),
+            ("affected", &report.affected),
+            ("unclear", &report.unclear),
+        ] {
+            for issue in issues {
+                let severity = issue.severity.map_or("unknown", Severity::as_str);
+                gauge!(
+                    VULNERABILITY_INFO,
+                    "source_package" => source.clone(),
+                    "vulnerability" => issue.id().to_string(),
+                    "status" => status,
+                    "severity" => severity,
+                    "fixed_version" => issue.fixed_in.clone().unwrap_or_default()
+                )
+                .set(1);
+            }
+        }
     }
 }
 

@@ -12,6 +12,7 @@ axum = "0.8.9"
 base64 = "0.23.1"
 chrono = { version = "0.4.46", default-features = false, features = ["clock", "serde"] }
 clap = { version = "4.6.10", features = ["derive"] }
+cvss = "3"
 deb822-fast = "0.2.3"
 debian-changelog = "0.2.26"
 debian-control = { version = "0.3.21", default-features = false }
