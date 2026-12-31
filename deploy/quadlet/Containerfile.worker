@@ -28,6 +28,13 @@ RUN git clone --quiet --depth=1 --branch=freshdebs \
  && cargo build --release --locked --jobs=8 --manifest-path=/ontologist/Cargo.toml \
         --features=extension-module,debcargo
 
+FROM docker.io/library/debian:testing-slim AS weave
+
+RUN apt-get update --yes \
+ && apt-get install --yes --no-install-recommends ca-certificates cargo \
+ && apt-get clean \
+ && cargo install --locked --jobs=8 --root=/usr/local weave-driver
+
 FROM localhost/freshdebs/janitor-worker:latest
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -76,6 +83,11 @@ RUN git clone --quiet --depth=1 https://salsa.debian.org/jelmer/debmutate.git /u
  && rm -r /usr/src/debmutate
 
 COPY --from=debianize /src/target/release/debianize /usr/bin/debianize
+
+# Used by Breezy to merge files that conflict by line, e.g. when porting patches.
+COPY --from=weave /usr/local/bin/weave-driver /usr/local/bin/weave-driver
+RUN git clone --quiet --depth=1 https://github.com/breezy-team/breezy-weave.git \
+        /usr/lib/python3/dist-packages/breezy/plugins/weave
 
 # TODO(jelmer): Drop once unstable has a python-upstream-ontologist with the fix for
 # READMEs with locations like git@example.com:foo.
