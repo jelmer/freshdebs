@@ -52,6 +52,7 @@ RUN echo 'deb http://deb.debian.org/debian unstable main' > /etc/apt/sources.lis
         nftables \
         pristine-tar \
         python3-debmutate \
+        python3-semantic-version \
         python3-tomlkit \
         python3-upstream-ontologist \
         quilt \
