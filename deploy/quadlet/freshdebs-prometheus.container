@@ -1,0 +1,16 @@
+[Unit]
+Description=freshdebs Prometheus
+
+[Container]
+Pod=freshdebs.pod
+Image=docker.io/prom/prometheus:v3.17.0
+Exec=--config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=2y --web.listen-address=:9097
+# The user that runs the pod, which owns the volume.
+User=0
+Volume=/srv/freshdebs/src/deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+Volume=/srv/freshdebs/prometheus:/prometheus
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
