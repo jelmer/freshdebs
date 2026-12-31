@@ -6,6 +6,7 @@ use std::fmt::Display;
 use std::sync::Arc;
 use std::time::Duration;
 
+use chrono::{DateTime, Utc};
 use sqlx::postgres::PgPool;
 use tokio::sync::watch;
 use url::Url;
@@ -29,6 +30,8 @@ pub const SUITES: [&str; 4] = ["experimental", "unstable", "testing", "stable"];
 
 #[derive(Debug, Clone)]
 pub struct Snapshot {
+    /// When the package indexes were read.
+    pub loaded: DateTime<Utc>,
     pub packages: BTreeMap<String, Package>,
     pub sources: BTreeMap<String, Source>,
     /// Doesn't have those that couldn't be fetched, or not yet.
@@ -94,6 +97,7 @@ impl Snapshot {
             repology::projects(&services.janitor),
         );
         Ok(Self {
+            loaded: Utc::now(),
             packages,
             sources,
             changelogs: Arc::default(),

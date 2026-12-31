@@ -16,6 +16,10 @@ struct Args {
     #[arg(long, default_value = "localhost:8000")]
     listen: String,
 
+    /// Address to serve metrics for Prometheus on
+    #[arg(long, default_value = "localhost:8001")]
+    metrics_listen: String,
+
     /// URL of the apt archive to list packages from
     #[arg(long, default_value = "http://localhost:9915/")]
     archive_url: String,
@@ -59,6 +63,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build()?;
     let listener = tokio::net::TcpListener::bind(&args.listen).await?;
     log::info!("Listening on {}", listener.local_addr()?);
+    let metrics_listener = tokio::net::TcpListener::bind(&args.metrics_listen).await?;
     let archive = Archive::new(client.clone(), &args.archive_url, &args.pool_url);
     let udd = PgPoolOptions::new()
         .max_connections(1)
@@ -76,11 +81,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         client,
         runner_url: args.runner_url,
     };
+    let metrics = freshdebs_site::metrics::router(receiver.clone());
     let router = freshdebs_site::router(receiver, setup, args.cache_max_age);
     let refresh = tokio::spawn(snapshot::refresh(services, sender));
-    // Without the latter, the site would only have old data.
+    // Without the refresh, the site would only have old data.
     tokio::select! {
         served = axum::serve(listener, router) => served?,
+        served = axum::serve(metrics_listener, metrics) => served?,
         refreshed = refresh => {
             refreshed?;
             return Err("no longer looking for new packages".into());

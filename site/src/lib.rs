@@ -6,6 +6,7 @@ pub mod attempts;
 pub mod changelog;
 pub mod debian;
 pub mod dependency;
+pub mod metrics;
 pub mod plans;
 mod ranges;
 pub mod repology;
@@ -200,8 +201,7 @@ impl PackageTemplate<'_> {
     /// Whether Debian has caught up with this package.
     fn superseded(&self) -> bool {
         self.debian
-            .and_then(|debian| debian.get(&self.package.name, "unstable"))
-            .is_some_and(|version| *version > self.package.version)
+            .is_some_and(|debian| debian.supersedes(self.package))
     }
 
     /// Page of Repology about this project. If we don't know what it is called

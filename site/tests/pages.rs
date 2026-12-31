@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -16,6 +17,8 @@ use freshdebs_site::snapshot::{Current, Snapshot};
 use freshdebs_site::upstream::{Project, Projects, Registry};
 use freshdebs_site::Setup;
 use http_body_util::BodyExt;
+use openmetrics_parser::prometheus::parse_prometheus;
+use openmetrics_parser::{MetricsExposition, PrometheusType, PrometheusValue};
 use sha2::{Digest, Sha256};
 use tokio::sync::watch;
 use tower::ServiceExt;
@@ -97,6 +100,7 @@ async fn get_current(path: &str, current: Current) -> (StatusCode, String) {
 
 fn snapshot(debian: Option<Versions>) -> Current {
     Some(Arc::new(Snapshot {
+        loaded: "2026-12-30T12:00:00Z".parse().unwrap(),
         packages: parse_packages(include_str!("data/Packages")).unwrap(),
         sources: parse_sources(include_str!("data/Sources")).unwrap(),
         changelogs: Arc::new(
@@ -144,6 +148,7 @@ async fn test_index() {
 #[tokio::test]
 async fn test_index_without_packages() {
     let snapshot = Snapshot {
+        loaded: "2026-12-30T12:00:00Z".parse().unwrap(),
         packages: Default::default(),
         sources: Default::default(),
         changelogs: Arc::default(),
@@ -740,4 +745,66 @@ async fn test_status_without_matches() {
     Arc::make_mut(&mut current).plans = None;
     let (_, text) = get_current("/status/?q=foo", Some(current)).await;
     assert_contains(&text, &["The status of projects could not be looked up."]);
+}
+
+/// The value of a gauge with exactly these labels.
+fn gauge(
+    metrics: &MetricsExposition<PrometheusType, PrometheusValue>,
+    name: &str,
+    labels: &[(&str, &str)],
+) -> Option<i64> {
+    let labels: BTreeMap<&str, &str> = labels.iter().copied().collect();
+    let sample = metrics.families.get(name)?.iter_samples().find(|sample| {
+        let found = sample.get_labelset().unwrap();
+        let found = found
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()));
+        found.collect::<BTreeMap<_, _>>() == labels
+    })?;
+    match &sample.value {
+        PrometheusValue::Gauge(value) => value.as_i64(),
+        other => panic!("{name} is not a gauge: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn test_metrics() {
+    let mut current = snapshot(debian()).unwrap();
+    let snapshot = Arc::make_mut(&mut current);
+    snapshot.repology = None;
+    let (_sender, receiver) = watch::channel(Some(current));
+    let request = Request::get("/metrics").body(Body::empty()).unwrap();
+    let response = freshdebs_site::metrics::router(receiver)
+        .oneshot(request)
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let metrics = parse_prometheus(std::str::from_utf8(&body).unwrap()).unwrap();
+    for (name, labels, expected) in [
+        ("last_refresh_timestamp_seconds", vec![], Some(1798632000)),
+        ("source_packages", vec![], Some(1)),
+        (
+            "binary_packages",
+            vec![("registry", "pypi"), ("origin", "debian")],
+            Some(2),
+        ),
+        (
+            "binary_packages",
+            vec![("registry", "unknown"), ("origin", "new")],
+            Some(1),
+        ),
+        ("superseded_binary_packages", vec![], Some(0)),
+        ("data_source_up", vec![("source", "debian")], Some(1)),
+        ("data_source_up", vec![("source", "repology")], Some(0)),
+    ] {
+        let value = gauge(&metrics, &format!("freshdebs_{name}"), &labels);
+        assert_eq!(value, expected, "{name} {labels:?}");
+    }
+}
+
+#[tokio::test]
+async fn test_metrics_are_not_public() {
+    let (status, _) = get_page("/metrics", debian()).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }
