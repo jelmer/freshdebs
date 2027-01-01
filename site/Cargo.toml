@@ -23,6 +23,9 @@ futures = "0.3.34"
 janitor-types = { git = "https://github.com/jelmer/janitor", rev = "0bd2cc1eb93815466ab07e4ef3f7dc16821849d4" }
 liblzma = "0.4.9"
 log = "0.4.35"
+metrics = "0.24"
+metrics-exporter-prometheus = { version = "0.18", default-features = false }
+metrics-process = "2"
 osv = { version = "0.3.0", default-features = false, features = ["schema"] }
 pep440_rs = "0.7"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
@@ -39,4 +42,5 @@ url = { version = "2.5.9", features = ["serde"] }
 
 [dev-dependencies]
 http-body-util = "0.1"
+openmetrics-parser = "0.5.1"
 tower = { version = "0.5", features = ["util"] }

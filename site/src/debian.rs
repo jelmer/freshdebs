@@ -7,6 +7,8 @@ use debversion::Version;
 use sqlx::PgExecutor;
 use udd::SecurityIssueReleaseStatus;
 
+use crate::archive::Package;
+
 /// Versions of packages by package name and role of the release, such as
 /// "unstable" or "stable".
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -20,6 +22,12 @@ impl Versions {
     /// Whether there is a version of this package for any role.
     pub fn contains(&self, package: &str) -> bool {
         self.0.contains_key(package)
+    }
+
+    /// Whether Debian unstable has caught up with one of our packages.
+    pub fn supersedes(&self, package: &Package) -> bool {
+        self.get(&package.name, "unstable")
+            .is_some_and(|version| *version > package.version)
     }
 }
 
