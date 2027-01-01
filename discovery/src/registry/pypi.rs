@@ -97,9 +97,9 @@ impl Registry for PyPI {
             .await?
             .into_iter()
             .map(|(project, metadata)| {
-                let version = metadata.version().map(stable_version).transpose()?;
+                let version = metadata.version();
                 Ok(Project {
-                    version: version.flatten(),
+                    version: version.and_then(|v| stable_version(&project.name, v)),
                     repository: find_repository(&metadata),
                     ..project
                 })
@@ -108,10 +108,15 @@ impl Registry for PyPI {
     }
 }
 
-/// PyPI only gives a pre-release as the latest version if there is nothing else.
-fn stable_version(version: &str) -> Result<Option<String>, Error> {
-    let parsed = Version::from_str(version).map_err(|e| Error::parse("PyPI version", e))?;
-    Ok((!parsed.any_prerelease()).then(|| version.to_string()))
+/// The version of a project, unless it is a pre-release.
+///
+/// PyPI only gives a pre-release as the latest version if there is nothing else. Some old
+/// releases have something that isn't a version at all.
+fn stable_version(project: &str, version: &str) -> Option<String> {
+    let parsed = Version::from_str(version)
+        .inspect_err(|e| log::warn!("{project}: ignoring version {version:?}: {e}"))
+        .ok()?;
+    (!parsed.any_prerelease()).then(|| version.to_string())
 }
 
 #[cfg(test)]
@@ -121,14 +126,11 @@ mod tests {
 
     #[test]
     fn test_stable_version() {
-        assert_eq!(
-            Some("1.2.post1".to_string()),
-            stable_version("1.2.post1").unwrap()
-        );
-        for version in ["1.0a1", "1.0rc1", "1.0.dev3"] {
-            assert_eq!(None, stable_version(version).unwrap());
+        let stable = |version| stable_version("foo", version);
+        assert_eq!(Some("1.2.post1".to_string()), stable("1.2.post1"));
+        for version in ["1.0a1", "1.0rc1", "1.0.dev3", "unknown", "Version 3"] {
+            assert_eq!(None, stable(version));
         }
-        assert!(stable_version("latest").is_err());
     }
 
     #[test]
