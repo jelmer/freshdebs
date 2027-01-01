@@ -3,10 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+use cvss::{Cvss, Severity};
 use debversion::Version;
 use freshdebs_common::vulnerabilities::{self, identifiers, is_fixed, is_malicious, known};
 use futures::{stream, StreamExt, TryStreamExt};
-use osv::schema::{Ecosystem, Event, Vulnerability};
+use osv::schema::{Ecosystem, Event, SeverityType, Vulnerability};
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgPool;
 use udd::SecurityIssueReleaseStatus;
@@ -40,6 +41,8 @@ pub struct Issue {
     pub summary: Option<String>,
     /// First upstream version without the vulnerability, if there is one.
     pub fixed_in: Option<String>,
+    /// Absent if none of the databases has a score.
+    pub severity: Option<Severity>,
 }
 
 impl Issue {
@@ -113,6 +116,30 @@ fn fixed_in(vulnerability: &Vulnerability, project: &str, version: &str) -> Opti
         .cloned()
 }
 
+/// How bad a vulnerability is, going by its score in the newest version of CVSS that
+/// it has one for.
+fn severity(vulnerability: &Vulnerability) -> Option<Severity> {
+    let vectors = vulnerability.severity.iter().flatten();
+    let vectors = vectors.filter_map(|severity| {
+        let version = match severity.severity_type {
+            SeverityType::CVSSv2 => 2,
+            SeverityType::CVSSv3 => 3,
+            SeverityType::CVSSv4 => 4,
+            _ => return None,
+        };
+        let vector = severity.score.parse::<Cvss>().inspect_err(|e| {
+            log::warn!(
+                "invalid score {} in {}: {e}",
+                severity.score,
+                vulnerability.id
+            )
+        });
+        Some((version, vector.ok()?))
+    });
+    let (_, vector) = vectors.max_by_key(|(version, _)| *version)?;
+    Some(vector.severity())
+}
+
 /// Turn entries from several databases into one issue for each vulnerability.
 fn issues(vulnerabilities: &[&Vulnerability], project: &str, version: &str) -> Vec<Issue> {
     let mut issues: Vec<Issue> = known(vulnerabilities.iter().copied())
@@ -125,6 +152,7 @@ fn issues(vulnerabilities: &[&Vulnerability], project: &str, version: &str) -> V
                 .collect(),
             summary: group.iter().find_map(|v| v.summary.clone()),
             fixed_in: group.iter().find_map(|v| fixed_in(v, project, version)),
+            severity: group.iter().filter_map(|v| severity(v)).max(),
         })
         .collect();
     issues.sort_by(|a, b| a.id().cmp(b.id()));
@@ -168,6 +196,7 @@ fn report(
             ids: BTreeSet::from([issue.id.clone()]),
             summary: issue.description.clone(),
             fixed_in: fixed_in.clone(),
+            severity: None,
         };
         match (fixed_in, debian) {
             (Some(fixed), _) => {
@@ -436,6 +465,33 @@ mod tests {
             ids: BTreeSet::from([id.to_string()]),
             summary: None,
             fixed_in: fixed_in.map(str::to_string),
+            severity: None,
+        }
+    }
+
+    #[test]
+    fn test_severity() {
+        let v3 = ("CVSS_V3", "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H");
+        let v4 = (
+            "CVSS_V4",
+            "CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+        );
+        for (scores, expected) in [
+            (vec![], None),
+            (vec![v3], Some(Severity::Critical)),
+            (vec![v4, v3], Some(Severity::Low)),
+            (vec![("CVSS_V3", "CVSS:3.1/invalid")], None),
+            (
+                vec![("CVSS_V4", "CVSS:4.0/invalid"), v3],
+                Some(Severity::Critical),
+            ),
+        ] {
+            let mut vulnerability = vulnerability("CVE-2026-1", &[], &[]);
+            let severity_of = |(kind, score): &(&str, &str)| {
+                serde_json::from_value(serde_json::json!({"type": kind, "score": score})).unwrap()
+            };
+            vulnerability.severity = Some(scores.iter().map(severity_of).collect());
+            assert_eq!(severity(&vulnerability), expected, "{scores:?}");
         }
     }
 

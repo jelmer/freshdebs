@@ -5,6 +5,7 @@ use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use axum::response::Response;
 use base64::prelude::{Engine, BASE64_STANDARD};
+use cvss::Severity;
 use debian_control::lossy::Provided;
 use freshdebs_site::advisories::Advisories;
 use freshdebs_site::archive::{parse_packages, parse_sources};
@@ -417,6 +418,7 @@ fn issue(id: &str, summary: &str, fixed_in: Option<&str>) -> Issue {
         ids: [id.to_string()].into(),
         summary: Some(summary.to_string()),
         fixed_in: fixed_in.map(str::to_string),
+        severity: None,
     }
 }
 
@@ -780,6 +782,17 @@ async fn test_metrics() {
         result: Err("No such file".to_string()),
     };
     snapshot.attempts.as_mut().unwrap().last = [("foo".to_string(), last)].into();
+    let report = Report {
+        fixed: vec![
+            issue("CVE-2026-1", "Crash", None),
+            Issue {
+                severity: Some(Severity::High),
+                ..issue("CVE-2026-2", "Leak", Some("1.10"))
+            },
+        ],
+        ..Report::default()
+    };
+    snapshot.security = Some([("foo".to_string(), report)].into());
     snapshot.repology = None;
     // Make python3-foo (1.10-1~fresh1) superseded by an unstable version.
     snapshot.debian = versions(&[("python3-foo", "unstable", "1.10-1")]);
@@ -819,6 +832,17 @@ async fn test_metrics() {
             vec![
                 ("campaign", "debianize"),
                 ("last_result_code", "dist-command-failed"),
+            ],
+            Some(1),
+        ),
+        (
+            "vulnerability_info",
+            vec![
+                ("source_package", "foo"),
+                ("vulnerability", "CVE-2026-2"),
+                ("status", "fixed"),
+                ("severity", "high"),
+                ("fixed_version", "1.10"),
             ],
             Some(1),
         ),

@@ -12,7 +12,7 @@ rsync -a --delete --exclude=__pycache__ --exclude=target \
 
 ssh "$target" sh -e <<'EOF'
 units=~/.config/containers/systemd/freshdebs
-mkdir -p "$units" ~/.config/systemd/user /srv/freshdebs/redis
+mkdir -p "$units" ~/.config/systemd/user /srv/freshdebs/redis /srv/freshdebs/prometheus
 rsync -a --delete /srv/freshdebs/src/deploy/quadlet/ "$units/"
 cp -r /srv/freshdebs/src/deploy/*.timer /srv/freshdebs/src/deploy/*.timer.d ~/.config/systemd/user/
 /srv/freshdebs/src/deploy/build.sh
