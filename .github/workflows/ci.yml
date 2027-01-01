@@ -9,9 +9,15 @@ permissions:
   contents: read
 
 jobs:
-  # TODO(jelmer): Run cargo clippy and cargo test for the workspace, once it no
-  # longer depends on branches on the staging server, which isn't reachable from
-  # here.
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update
+      - run: sudo apt-get install --yes libclang-dev libssl-dev lintian nettle-dev pkg-config python3-breezy python3-dev
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+
   format:
     runs-on: ubuntu-latest
     steps:

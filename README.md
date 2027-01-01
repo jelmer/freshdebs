@@ -37,8 +37,8 @@ See [the homepage](https://www.freshdebs.org/) for how to add it to apt.
 cargo test --workspace
 ```
 
-They currently depend on unreleased versions of some other crates, from a server
-that is not public.
+They currently depend on unreleased versions of some other crates, from branches
+of their repositories.
 
 To see what would be queued for a registry, without needing a janitor:
 
