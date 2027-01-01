@@ -16,13 +16,13 @@ RUN apt-get update --yes \
  && apt-get clean
 
 ARG DEBIAN_CODEMODS
-RUN git clone --quiet --depth=1 --branch=freshdebs \
+RUN git clone --quiet --depth=1 --branch=_freshdebs \
         http://[2a01:348:125:8::5]:8085/git/debian-codemods.git /src \
  && test "$(git -C /src rev-parse HEAD)" = "$DEBIAN_CODEMODS" \
  && cargo build --release --locked --jobs=8 --manifest-path=/src/Cargo.toml -p debianize --bin debianize
 
 ARG UPSTREAM_ONTOLOGIST_PY
-RUN git clone --quiet --depth=1 --branch=freshdebs \
+RUN git clone --quiet --depth=1 --branch=_freshdebs \
         http://[2a01:348:125:8::5]:8085/git/upstream-ontologist-py.git /ontologist \
  && test "$(git -C /ontologist rev-parse HEAD)" = "$UPSTREAM_ONTOLOGIST_PY" \
  && cargo build --release --locked --jobs=8 --manifest-path=/ontologist/Cargo.toml \
@@ -71,7 +71,7 @@ RUN echo 'deb http://deb.debian.org/debian unstable main' > /etc/apt/sources.lis
 # this branch. Updating packages fails without them.
 ARG BREEZY_DEBIAN
 RUN rm -r /usr/lib/python3/dist-packages/breezy/plugins/debian \
- && git clone --quiet --depth=1 --branch=freshdebs \
+ && git clone --quiet --depth=1 --branch=_freshdebs \
         http://[2a01:348:125:8::5]:8085/git/breezy-debian.git \
         /usr/lib/python3/dist-packages/breezy/plugins/debian \
  && test "$(git -C /usr/lib/python3/dist-packages/breezy/plugins/debian rev-parse HEAD)" = "$BREEZY_DEBIAN"
@@ -114,7 +114,7 @@ ADD --chmod=644 https://raw.githubusercontent.com/breezy-team/breezy/brz-3.3.26/
 # take hours to merge into large trees.
 # TODO(jelmer): Drop once unstable has a Breezy with the fix from this branch.
 ARG BREEZY
-RUN git clone --quiet --depth=1 --branch=freshdebs \
+RUN git clone --quiet --depth=1 --branch=_freshdebs \
         http://[2a01:348:125:8::5]:8085/git/breezy.git /usr/src/breezy \
  && test "$(git -C /usr/src/breezy rev-parse HEAD)" = "$BREEZY" \
  && cd /usr/src/breezy/breezy \
