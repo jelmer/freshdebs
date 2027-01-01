@@ -5,7 +5,7 @@ set -e
 src=/srv/freshdebs/src
 # TODO(jelmer): Use the published janitor images once the fixes are merged.
 staging='http://[2a01:348:125:8::5]:8085/git'
-janitor="$staging/janitor.git#freshdebs"
+janitor="$staging/janitor.git#_freshdebs"
 
 # The staging server is only reachable over IPv6, so builds that fetch from it
 # need the host network.
@@ -18,7 +18,7 @@ build() {
 # The commit that our branch of a repository is at. Used as build argument, since
 # cached layers would otherwise keep an old clone.
 commit() {
-    git ls-remote --exit-code "$staging/$1.git" refs/heads/freshdebs | cut -f1
+    git ls-remote --exit-code "$staging/$1.git" refs/heads/_freshdebs | cut -f1
 }
 
 [ $# -gt 0 ] || set -- postgres site discovery janitor-runner janitor-git-store janitor-cupboard janitor-worker worker
