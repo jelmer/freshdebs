@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from debian.debian_support import Version
@@ -19,6 +20,7 @@ from debmutate.debcargo import DebcargoControlShimEditor
 
 BASE_URL = "https://git.freshdebs.org/"
 REPOSITORY = "deb [trusted=yes] https://www.freshdebs.org freshdebs main"
+DEBIAN = "https://deb.debian.org/debian sid main"
 # Without a tilde, a single letter can also be a release, like 2026b.
 PRERELEASE = re.compile(
     r"(~(a|b|c|rc|alpha|beta|dev|pre)|\d\.?(a|b|rc|alpha|beta|dev|pre)\d)[.\d]*$"
@@ -79,6 +81,25 @@ def has_version(wanted: str) -> bool:
     return version is not None and Version(f"{version}-1") >= Version(f"{wanted}-1")
 
 
+def import_uploads() -> dict[str, object] | None:
+    """Commit uploads to Debian that are missing from the packaging repository.
+
+    Returns the result of this if it failed.
+    """
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "result.json"
+        # The codemod that runs after this writes the result for the janitor.
+        env = {**os.environ, "SVP_API": "1", "SVP_RESULT": str(path)}
+        command = ["deb-import-uncommitted", f"--apt-repository={DEBIAN}"]
+        returncode = subprocess.call(command, env=env)
+        if returncode == 0:
+            return None
+        if not path.exists():
+            raise subprocess.CalledProcessError(returncode, command)
+        result: dict[str, object] = json.loads(path.read_text())
+    return None if result["result_code"] == "nothing-to-do" else result
+
+
 def update_control(codebase: str, branch: str) -> bool:
     """Set the Vcs-* fields, and return whether that changed anything."""
     vcs_git = f"{BASE_URL}{codebase}.git -b {branch}"
@@ -114,6 +135,16 @@ def main(argv: list[str] | None = None) -> int:
     if command[0] == "debianize":
         # So that packages can depend on others of ours.
         command = [command[0], f"--extra-repository={REPOSITORY}", *command[1:]]
+
+    # TODO(jelmer): Import these for debcargo packages as well; deb-import-uncommitted
+    # doesn't support them.
+    if (
+        command[0] == "deb-new-upstream"
+        and not Path("debian/debcargo.toml").exists()
+        and (failure := import_uploads())
+    ):
+        report(failure)
+        return 1
 
     before = head()
     old_version = upstream_version()
