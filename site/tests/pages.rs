@@ -772,6 +772,9 @@ async fn test_metrics() {
     let mut current = snapshot(debian()).unwrap();
     let snapshot = Arc::make_mut(&mut current);
     snapshot.repology = None;
+    // Make python3-foo (1.10-1~fresh1) superseded by an unstable version.
+    snapshot.debian = versions(&[("python3-foo", "unstable", "1.10-1")]);
+    let loaded = snapshot.loaded.timestamp();
     let (_sender, receiver) = watch::channel(Some(current));
     let request = Request::get("/metrics").body(Body::empty()).unwrap();
     let response = freshdebs_site::metrics::router(receiver)
@@ -782,7 +785,7 @@ async fn test_metrics() {
     let body = response.into_body().collect().await.unwrap().to_bytes();
     let metrics = parse_prometheus(std::str::from_utf8(&body).unwrap()).unwrap();
     for (name, labels, expected) in [
-        ("last_refresh_timestamp_seconds", vec![], Some(1798632000)),
+        ("last_refresh_timestamp_seconds", vec![], Some(loaded)),
         ("source_packages", vec![], Some(1)),
         (
             "binary_packages",
@@ -794,7 +797,7 @@ async fn test_metrics() {
             vec![("registry", "unknown"), ("origin", "new")],
             Some(1),
         ),
-        ("superseded_binary_packages", vec![], Some(0)),
+        ("superseded_binary_packages", vec![], Some(1)),
         ("data_source_up", vec![("source", "debian")], Some(1)),
         ("data_source_up", vec![("source", "repology")], Some(0)),
     ] {

@@ -1,5 +1,7 @@
 //! Metrics about the packages, for Prometheus.
 
+use std::collections::BTreeMap;
+
 use ::metrics::{describe_gauge, gauge, with_local_recorder};
 use axum::extract::State;
 use axum::http::{header, StatusCode};
@@ -41,8 +43,8 @@ fn origin(origin: Origin) -> &'static str {
     }
 }
 
-/// Record the metrics about a snapshot. Those for which we don't have the data are
-/// left out, rather than being zero.
+/// Record the metrics about a snapshot. Metrics whose labels need a source
+/// that isn't available are left out, rather than being emitted as zero.
 fn record(snapshot: &Snapshot) {
     gauge!(LAST_REFRESH).set(snapshot.loaded.timestamp() as f64);
     for (source, is_up) in [
@@ -53,17 +55,23 @@ fn record(snapshot: &Snapshot) {
         ("plans", snapshot.plans.is_some()),
         ("repology", snapshot.repology.is_some()),
         ("security", snapshot.security.is_some()),
+        ("advisories", snapshot.advisories.is_some()),
     ] {
         gauge!(DATA_SOURCE_UP, "source" => source).set(u8::from(is_up));
     }
 
     gauge!(SOURCE_PACKAGES).set(snapshot.sources.len() as f64);
     if let Some(projects) = &snapshot.projects {
+        let mut counts: BTreeMap<(&str, &str), u64> = BTreeMap::new();
         for package in snapshot.packages.values() {
             let project = projects.get(&package.codebase);
             let registry = project.map_or("unknown", |project| project.registry.slug());
-            gauge!(BINARY_PACKAGES, "registry" => registry, "origin" => origin(package.origin))
-                .increment(1);
+            *counts
+                .entry((registry, origin(package.origin)))
+                .or_default() += 1;
+        }
+        for ((registry, origin), count) in counts {
+            gauge!(BINARY_PACKAGES, "registry" => registry, "origin" => origin).set(count as f64);
         }
     }
     if let Some(debian) = &snapshot.debian {
@@ -74,8 +82,10 @@ fn record(snapshot: &Snapshot) {
 
 /// Render the metrics about a snapshot and about this process.
 ///
-/// This starts afresh every time, so that there is nothing left of e.g. a state
-/// that no project is in anymore.
+/// A fresh recorder is built every time, rather than kept for the process, so
+/// that no label combinations remain from earlier snapshots. Otherwise a
+/// registry that no project is in anymore would keep appearing with a stale
+/// count.
 fn render(snapshot: &Snapshot) -> String {
     let recorder = PrometheusBuilder::new().build_recorder();
     let process = metrics_process::Collector::default();

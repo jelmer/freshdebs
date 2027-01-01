@@ -64,6 +64,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = tokio::net::TcpListener::bind(&args.listen).await?;
     log::info!("Listening on {}", listener.local_addr()?);
     let metrics_listener = tokio::net::TcpListener::bind(&args.metrics_listen).await?;
+    log::info!("Serving metrics on {}", metrics_listener.local_addr()?);
     let archive = Archive::new(client.clone(), &args.archive_url, &args.pool_url);
     let udd = PgPoolOptions::new()
         .max_connections(1)
