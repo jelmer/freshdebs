@@ -13,7 +13,7 @@ crates_io_api = { version = "0.12", default-features = false, features = ["rustl
 debian-control = "0.3.21"
 # TODO(jelmer): Use the release after 0.191; that one doesn't build as a library
 # and doesn't have the pydist module.
-debianize = { git = "http://[2a01:348:125:8::5]:8085/git/debian-codemods.git", branch = "freshdebs-discovery" }
+debianize = { git = "https://salsa.debian.org/jelmer/debian-codemods.git", branch = "_freshdebs-discovery" }
 debversion = "0.5.6"
 env_logger = "0.11.13"
 freshdebs-common = { path = "../common" }

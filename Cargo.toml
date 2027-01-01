@@ -9,10 +9,10 @@ resolver = "2"
 osv = { git = "https://github.com/jelmer/osv", rev = "36adb2d8af6d8460d842c7fb896e98295f3d3f31" }
 
 # TODO(jelmer): Drop once there are releases with the changes on these branches.
-deb822-derive = { git = "http://[2a01:348:125:8::5]:8085/git/debian-parsers.git", branch = "freshdebs-discovery" }
-deb822-fast = { git = "http://[2a01:348:125:8::5]:8085/git/debian-parsers.git", branch = "freshdebs-discovery" }
-deb822-lossless = { git = "http://[2a01:348:125:8::5]:8085/git/debian-parsers.git", branch = "freshdebs-discovery" }
-debian-changelog = { git = "http://[2a01:348:125:8::5]:8085/git/debian-parsers.git", branch = "freshdebs-discovery" }
-debian-control = { git = "http://[2a01:348:125:8::5]:8085/git/debian-parsers.git", branch = "freshdebs-discovery" }
-debversion = { git = "http://[2a01:348:125:8::5]:8085/git/debian-parsers.git", branch = "freshdebs-discovery" }
-upstream-ontologist = { git = "http://[2a01:348:125:8::5]:8085/git/upstream-ontologist.git", branch = "freshdebs-discovery" }
+deb822-derive = { git = "https://github.com/jelmer/debian-parsers", branch = "_freshdebs-discovery" }
+deb822-fast = { git = "https://github.com/jelmer/debian-parsers", branch = "_freshdebs-discovery" }
+deb822-lossless = { git = "https://github.com/jelmer/debian-parsers", branch = "_freshdebs-discovery" }
+debian-changelog = { git = "https://github.com/jelmer/debian-parsers", branch = "_freshdebs-discovery" }
+debian-control = { git = "https://github.com/jelmer/debian-parsers", branch = "_freshdebs-discovery" }
+debversion = { git = "https://github.com/jelmer/debian-parsers", branch = "_freshdebs-discovery" }
+upstream-ontologist = { git = "https://github.com/jelmer/upstream-ontologist", branch = "_freshdebs-discovery" }
