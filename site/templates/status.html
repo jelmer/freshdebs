@@ -32,7 +32,7 @@ package all of those.</p>
 {% when State::Tried %}<strong>Tried</strong> more than a month ago
 {% when State::NotPlanned %}<strong>Not planned</strong>, there is nothing to do now. Debian may already have the latest version
 {% endmatch %}
-{% if let Some(LastAttempt { day, result: Err(reason) }) = found.last %}<br>Last attempt on {{ day }}: {{ reason }}
+{% if let Some(LastAttempt { day, result: Err(reason), .. }) = found.last %}<br>Last attempt on {{ day }}: {{ reason }}
 <br><a href="/cupboard/c/{{ found.codebase }}/">Build logs</a>{% endif %}</td>
 <td>{% for package in found.packages %}<a href="/packages/{{ package.name }}">{{ package.name }}</a> {{ package.version }}{% if !loop.last %}<br>{% endif %}{% else %}<span class="muted">none</span>{% endfor %}</td>
 </tr>
